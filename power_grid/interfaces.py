@@ -15,3 +15,6 @@ class InterfaceResourcePoolResourceMarket:
 
     def to_string(self) -> str:
         assert False
+
+class PowerGridRulesGameInterface:
+    pass
