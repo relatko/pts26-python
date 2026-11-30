@@ -42,5 +42,5 @@ class GameController:
     def buyHouses(self, player: PlayerColor, townNames: List[str]) -> Optional[RequestError]:
         return self._return_result(self._buildingHouses.buyHouses(player, townNames))
 
-    def usePowerPlants(self, player: PlayerColor, ppns: List[PowerPlantNumber]) -> Optional[RequestError]:
-        return self._return_result(self._bureaucracy.usePowerPlants(player, ppns))
+    def usePowerPlants(self, player: PlayerColor, ppns: List[PowerPlantNumber], resourcesToBurn: List[Resource]) -> Optional[RequestError]:
+        return self._return_result(self._bureaucracy.usePowerPlants(player, ppns, resourcesToBurn))
