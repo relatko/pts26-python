@@ -1,12 +1,20 @@
 import heapq
 from _collections_abc import Sequence
+from typing import Iterable
+
 
 class Connections:
+    # assuming every pair is included
+    # 2**63 - unreachable value
     _distances: list[tuple[str, str, int]] # TODO: consider default value
-    _neighbor_lists: dict[str, list[tuple[str, int]]]
+    _neighbor_lists: dict[str, list[tuple[str, int]]] = dict()
+    _cities_list: set[str] = set()
+    UNREACHABLE: int  = 2**63
 
     def __init__(self, distances: Sequence[tuple[str, str, int]]):
         self._distances = list(distances)
+        self._neighbor_lists = dict()
+        self._cities_list = set()
         distance: tuple[str, str, int]
         for distance in self._distances:
             if self._neighbor_lists.get(distance[0]) is None:
@@ -19,15 +27,18 @@ class Connections:
             else:
                 self._neighbor_lists[distance[1]].append((distance[0], distance[2]))
 
-    def _calculate_connecting_cost_dijkstra(self, from_city: str) -> dict[str, int | float]:
-        # attempt at dijkstra implementation
+            self._cities_list.add(distance[0])
+            self._cities_list.add(distance[1])
+
+    def _calculate_connecting_cost_dijkstra(self, from_city: Iterable[str]) -> dict[str, int]:
+        # attempt at multi_source_dijkstra implementation
         pq: list[tuple[int, str]] = []
-        try:
-            dist: dict[str, int | float] = {city: float('inf') for city in self._neighbor_lists.keys()}
-        except KeyError:
-            return {}
-        dist[from_city] = 0
-        heapq.heappush(pq, (0, from_city))
+        dist: dict[str, int] = {city: self.UNREACHABLE for city in self._neighbor_lists.keys()}
+
+        for c in from_city:
+            dist[c] = 0
+            heapq.heappush(pq, (0, c))
+
         while pq:
             d: int
             u: str
@@ -36,21 +47,32 @@ class Connections:
                 continue
             to_process: tuple[str, int]
             for to_process in self._neighbor_lists[u]:
-                new_city: str = to_process[0]
-                weight: int = to_process[1]
-                if dist[new_city] > d+weight:
-                    dist[new_city] = d+weight
-                    heapq.heappush(pq, (dist[new_city], new_city))
+                new_dist: int = d+to_process[1]
+                if new_dist < dist[to_process[0]]:
+                    dist[to_process[0]] = new_dist
+                    heapq.heappush(pq, (new_dist, to_process[0]))
         return dist
 
 
     def calculate_connecting_cost(self, from_cities: Sequence[str], to_cities: Sequence[str]) -> int:
+        if not all(city in self._cities_list for city in from_cities):
+            return self.UNREACHABLE
+        if not all(city in self._cities_list for city in to_cities):
+            return self.UNREACHABLE
         total_cost: int = 0
-        # assuming houses are built in to_cities order
-        from_cities_copy = list(from_cities)
-        for city in to_cities:
-            intermediates: list[dict[str, int | float]] = [self._calculate_connecting_cost_dijkstra(from_city) for from_city in from_cities_copy]
-            total_cost+=min(item[city] for item in intermediates)
-            from_cities_copy.append(city)
+
+        from_cities_copy: set[str] = set(from_cities)
+        to_cities_copy: set[str] = set(to_cities)
+
+        for i in range(len(list(to_cities))):
+            calculation: dict[str, int] = self._calculate_connecting_cost_dijkstra(from_cities_copy)
+            closest_city_name: str = min(filter(lambda x: x in to_cities_copy, calculation),
+                                         key=lambda x: calculation[x])
+            if calculation[closest_city_name] == self.UNREACHABLE:
+                return self.UNREACHABLE
+            total_cost+=calculation[closest_city_name]
+
+            to_cities_copy.remove(closest_city_name)
+            from_cities_copy.add(closest_city_name)
 
         return total_cost
