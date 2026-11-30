@@ -9,7 +9,7 @@ class Connections:
     _distances: list[tuple[str, str, int]] # TODO: consider default value
     _neighbor_lists: dict[str, list[tuple[str, int]]] = dict()
     _cities_list: set[str] = set()
-    UNREACHABLE: int  = 2**63
+    UNAFFORDABLE: int  = 2 ** 63
 
     def __init__(self, distances: Sequence[tuple[str, str, int]]):
         self._distances = list(distances)
@@ -33,7 +33,7 @@ class Connections:
     def _calculate_connecting_cost_dijkstra(self, from_city: Iterable[str]) -> dict[str, int]:
         # attempt at multi_source_dijkstra implementation
         pq: list[tuple[int, str]] = []
-        dist: dict[str, int] = {city: self.UNREACHABLE for city in self._neighbor_lists.keys()}
+        dist: dict[str, int] = {city: self.UNAFFORDABLE for city in self._neighbor_lists.keys()}
 
         for c in from_city:
             dist[c] = 0
@@ -56,9 +56,9 @@ class Connections:
 
     def calculate_connecting_cost(self, from_cities: Sequence[str], to_cities: Sequence[str]) -> int:
         if not all(city in self._cities_list for city in from_cities):
-            return self.UNREACHABLE
+            return self.UNAFFORDABLE
         if not all(city in self._cities_list for city in to_cities):
-            return self.UNREACHABLE
+            return self.UNAFFORDABLE
         total_cost: int = 0
 
         from_cities_copy: set[str] = set(from_cities)
@@ -66,10 +66,13 @@ class Connections:
 
         for i in range(len(list(to_cities))):
             calculation: dict[str, int] = self._calculate_connecting_cost_dijkstra(from_cities_copy)
-            closest_city_name: str = min(filter(lambda x: x in to_cities_copy, calculation),
-                                         key=lambda x: calculation[x])
-            if calculation[closest_city_name] == self.UNREACHABLE:
-                return self.UNREACHABLE
+            try:
+                closest_city_name: str = min(filter(lambda x: x in to_cities_copy, calculation),
+                                             key=lambda x: calculation[x])
+            except KeyError:
+                return self.UNAFFORDABLE
+            if calculation[closest_city_name] == self.UNAFFORDABLE:
+                return self.UNAFFORDABLE
             total_cost+=calculation[closest_city_name]
 
             to_cities_copy.remove(closest_city_name)
