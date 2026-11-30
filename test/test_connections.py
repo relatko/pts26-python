@@ -75,3 +75,6 @@ class TestConnections(unittest.TestCase):
 
     def test_empty(self) -> None:
         self.assertEqual(self.empty.calculate_connecting_cost([], []), 0)
+
+if __name__ == "__main__":
+    unittest.main()
