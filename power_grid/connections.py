@@ -44,10 +44,13 @@ class Connections:
         return dist
 
 
-    def calculate_connecting_cost(self, from_cities: list[str], to_cities: list[str]) -> int:
-        sum: int = 0
-        # to_city: str
-        # for to_city in to_cities:
-        #     sum += min(self._calculate_connecting_cost_rec(set(), from_city, to_city) for from_city in from_cities)
+    def calculate_connecting_cost(self, from_cities: Sequence[str], to_cities: Sequence[str]) -> int:
+        total_cost: int = 0
+        # assuming houses are built in to_cities order
+        from_cities_copy = list(from_cities)
+        for city in to_cities:
+            intermediates: list[dict[str, int | float]] = [self._calculate_connecting_cost_dijkstra(from_city) for from_city in from_cities_copy]
+            total_cost+=min(item[city] for item in intermediates)
+            from_cities_copy.append(city)
 
-        return sum
+        return total_cost
