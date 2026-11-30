@@ -64,12 +64,12 @@ class Connections:
         from_cities_copy: set[str] = set(from_cities)
         to_cities_copy: set[str] = set(to_cities)
 
-        for i in range(len(list(to_cities))):
+        while to_cities_copy:
             calculation: dict[str, int] = self._calculate_connecting_cost_dijkstra(from_cities_copy)
             try:
                 closest_city_name: str = min(filter(lambda x: x in to_cities_copy, calculation),
                                              key=lambda x: calculation[x])
-            except KeyError:
+            except ValueError:
                 return self.UNAFFORDABLE
             if calculation[closest_city_name] == self.UNAFFORDABLE:
                 return self.UNAFFORDABLE
